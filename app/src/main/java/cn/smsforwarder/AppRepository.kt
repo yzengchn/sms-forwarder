@@ -9,16 +9,16 @@ class AppRepository private constructor(context: Context) {
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private var serviceEnabledCache: Boolean? = null
     private var channelConfigsCache: List<ChannelConfig>? = null
-    private var enabledChannelsCache: List<ChannelConfig>? = null
     private var statsCache: Stats? = null
     private var recentFailuresCache: List<FailureRecord>? = null
     private var recentForwardLogsCache: List<ForwardLogRecord>? = null
     private var recentFingerprintsCache: MutableList<String>? = null
 
+    @Synchronized
     fun loadSnapshot(): AppSnapshot {
         return AppSnapshot(
             serviceEnabled = isServiceEnabled(),
-            channelConfigs = getChannelConfigs(),
+            channelConfigs = getAllChannelConfigs(),
             stats = getStats(),
             recentFailures = getRecentFailures(),
             recentForwardLogs = getRecentForwardLogs(),
@@ -29,7 +29,6 @@ class AppRepository private constructor(context: Context) {
     fun invalidateCache() {
         serviceEnabledCache = null
         channelConfigsCache = null
-        enabledChannelsCache = null
         statsCache = null
         recentFailuresCache = null
         recentForwardLogsCache = null
@@ -53,64 +52,125 @@ class AppRepository private constructor(context: Context) {
     }
 
     @Synchronized
-    fun getChannelConfigs(): List<ChannelConfig> {
+    fun getAllChannelConfigs(): List<ChannelConfig> {
         channelConfigsCache?.let { return it }
-        val stored = mutableMapOf<ChannelType, ChannelConfig>()
-        val raw = prefs.getString(KEY_CHANNELS_JSON, null)
-        if (!raw.isNullOrBlank()) {
+        val stored = mutableMapOf<Pair<SimSlot, ChannelType>, ChannelConfig>()
+        var migratedFromLegacy = false
+
+        val rawV2 = prefs.getString(KEY_CHANNELS_V2_JSON, null)
+        if (!rawV2.isNullOrBlank()) {
             runCatching {
-                val array = JSONArray(raw)
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    val type = ChannelType.fromKey(item.optString(JSON_KEY_TYPE)) ?: continue
-                    stored[type] = ChannelConfig(
-                        type = type,
-                        enabled = item.optBoolean(JSON_KEY_ENABLED, false),
-                        webhookUrl = item.optString(JSON_KEY_WEBHOOK_URL),
-                        secret = item.optString(JSON_KEY_SECRET),
-                        note = item.optString(JSON_KEY_NOTE),
-                        forwardTemplate = item.optString(JSON_KEY_FORWARD_TEMPLATE),
-                        smtpHost = item.optString(JSON_KEY_SMTP_HOST),
-                        smtpPort = item.optString(JSON_KEY_SMTP_PORT),
-                        smtpUsername = item.optString(JSON_KEY_SMTP_USERNAME),
-                        smtpPassword = item.optString(JSON_KEY_SMTP_PASSWORD),
-                        senderEmail = item.optString(JSON_KEY_SENDER_EMAIL),
-                        senderDisplayName = item.optString(JSON_KEY_SENDER_DISPLAY_NAME),
-                        recipientEmail = item.optString(JSON_KEY_RECIPIENT_EMAIL),
-                        useTls = item.optBoolean(JSON_KEY_USE_TLS, ChannelConfigs.DEFAULT_EMAIL_USE_TLS),
-                    )
+                val root = JSONObject(rawV2)
+                SimSlot.entries.forEach { slot ->
+                    val array = root.optJSONArray(slot.key) ?: return@forEach
+                    parseChannelArray(array, slot, stored)
                 }
             }
         }
 
-        return ChannelType.entries.map { type ->
-            stored[type] ?: ChannelConfigs.defaultConfig(type)
-        }.map { it.normalized() }.also {
+        if (stored.isEmpty()) {
+            // 旧版本只有一套渠道配置：迁移时同时复制到卡1和卡2，保持升级前的转发行为。
+            val rawLegacy = prefs.getString(KEY_CHANNELS_JSON, null)
+            if (!rawLegacy.isNullOrBlank()) {
+                runCatching {
+                    val legacyStored = mutableMapOf<Pair<SimSlot, ChannelType>, ChannelConfig>()
+                    parseChannelArray(JSONArray(rawLegacy), SimSlot.SIM1, legacyStored)
+                    SimSlot.entries.forEach { slot ->
+                        legacyStored.forEach { (key, config) ->
+                            stored[slot to key.second] = config.copy(simSlot = slot)
+                        }
+                    }
+                    migratedFromLegacy = legacyStored.isNotEmpty()
+                }
+            }
+        }
+
+        val configs = SimSlot.entries.flatMap { slot ->
+            ChannelType.entries.map { type ->
+                stored[slot to type]
+                    ?: ChannelConfigs.defaultConfig(type).copy(simSlot = slot)
+            }
+        }.map { it.normalized() }
+
+        if (migratedFromLegacy) {
+            prefs.edit().putString(KEY_CHANNELS_V2_JSON, serializeChannels(configs)).apply()
+        }
+        return configs.also {
             channelConfigsCache = it
         }
     }
 
     @Synchronized
-    fun saveChannelConfig(config: ChannelConfig) {
-        val normalized = config.normalized()
-        val configs = getChannelConfigs()
-        if (configs.firstOrNull { it.type == normalized.type } == normalized) {
-            return
+    fun getChannelConfigs(slot: SimSlot): List<ChannelConfig> {
+        return getAllChannelConfigs().filter { it.simSlot == slot }
+    }
+
+    private fun parseChannelArray(
+        array: JSONArray,
+        defaultSlot: SimSlot,
+        target: MutableMap<Pair<SimSlot, ChannelType>, ChannelConfig>,
+    ) {
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val type = ChannelType.fromKey(item.optString(JSON_KEY_TYPE)) ?: continue
+            val slot = SimSlot.fromKey(item.optString(JSON_KEY_SIM_SLOT)) ?: defaultSlot
+            target[slot to type] = ChannelConfig(
+                type = type,
+                simSlot = slot,
+                enabled = item.optBoolean(JSON_KEY_ENABLED, false),
+                webhookUrl = item.optString(JSON_KEY_WEBHOOK_URL),
+                secret = item.optString(JSON_KEY_SECRET),
+                note = item.optString(JSON_KEY_NOTE),
+                forwardTemplate = item.optString(JSON_KEY_FORWARD_TEMPLATE),
+                smtpHost = item.optString(JSON_KEY_SMTP_HOST),
+                smtpPort = item.optString(JSON_KEY_SMTP_PORT),
+                smtpUsername = item.optString(JSON_KEY_SMTP_USERNAME),
+                smtpPassword = item.optString(JSON_KEY_SMTP_PASSWORD),
+                senderEmail = item.optString(JSON_KEY_SENDER_EMAIL),
+                senderDisplayName = item.optString(JSON_KEY_SENDER_DISPLAY_NAME),
+                recipientEmail = item.optString(JSON_KEY_RECIPIENT_EMAIL),
+                useTls = item.optBoolean(JSON_KEY_USE_TLS, ChannelConfigs.DEFAULT_EMAIL_USE_TLS),
+            )
         }
-        val merged = configs.associateBy { it.type }.toMutableMap()
-        merged[normalized.type] = normalized
-        persistChannels(
-            ChannelType.entries.map { type ->
-                (merged[type] ?: ChannelConfigs.defaultConfig(type)).normalized()
-            },
-        )
     }
 
     @Synchronized
-    fun getEnabledChannels(): List<ChannelConfig> {
-        return enabledChannelsCache ?: getChannelConfigs()
-            .filter { it.enabled && it.isReadyForDispatch() }
-            .also { enabledChannelsCache = it }
+    fun saveForwardTemplate(slot: SimSlot, template: String) {
+        val value = template.trim()
+        persistChannels(getAllChannelConfigs().map { config ->
+            if (config.simSlot == slot) config.copy(forwardTemplate = value) else config
+        })
+    }
+
+    @Synchronized
+    fun saveChannelConfig(config: ChannelConfig) {
+        val configs = getAllChannelConfigs()
+        val current = configs.first { it.simSlot == config.simSlot && it.type == config.type }
+        // 渠道的保存、测试和开关操作都保留已保存的模板。
+        val normalized = config.copy(forwardTemplate = current.forwardTemplate).normalized()
+        if (current == normalized) return
+        persistChannels(configs.map { if (it == current) normalized else it })
+    }
+
+    @Synchronized
+    fun getEnabledChannels(slot: SimSlot): List<ChannelConfig> {
+        return getChannelConfigs(slot).filter { it.enabled && it.isReadyForDispatch() }
+    }
+
+    @Synchronized
+    fun getEnabledChannelsForPayload(slot: SimSlot?): List<ChannelConfig> {
+        if (slot != null) {
+            return getEnabledChannels(slot)
+        }
+        // 未接来电等拿不到卡槽信息的事件：发往所有卡上已启用的渠道，完全相同的渠道配置只发一次。
+        return SimSlot.entries
+            .flatMap { getEnabledChannels(it) }
+            .distinctBy { it.copy(simSlot = SimSlot.SIM1) }
+    }
+
+    @Synchronized
+    fun hasAnyEnabledChannel(): Boolean {
+        return SimSlot.entries.any { getEnabledChannels(it).isNotEmpty() }
     }
 
     @Synchronized
@@ -121,10 +181,13 @@ class AppRepository private constructor(context: Context) {
             val json = JSONObject(raw)
             val channelSuccessCounts = buildMap {
                 val channelSuccessJson = json.optJSONObject(JSON_KEY_CHANNEL_SUCCESS_COUNTS)
-                ChannelType.entries.forEach { type ->
-                    val count = channelSuccessJson?.optInt(type.key, 0) ?: 0
-                    if (count > 0) {
-                        put(type, count)
+                if (channelSuccessJson != null) {
+                    channelSuccessJson.keys().forEach { key ->
+                        val ref = ChannelRef.fromKey(key) ?: return@forEach
+                        val count = channelSuccessJson.optInt(key, 0)
+                        if (count > 0) {
+                            put(ref, count)
+                        }
                     }
                 }
             }
@@ -141,7 +204,8 @@ class AppRepository private constructor(context: Context) {
     }
 
     @Synchronized
-    fun recordIncomingPayload(payload: ForwardPayload) {
+    fun recordIncomingPayload(payload: ForwardPayload, targets: List<ChannelRef>): String {
+        val id = ForwardLogRecord.newId()
         val currentStats = getStats()
         val updatedStats = currentStats.copy(
             receivedCount = currentStats.receivedCount + 1,
@@ -151,43 +215,46 @@ class AppRepository private constructor(context: Context) {
             add(
                 0,
                 ForwardLogRecord(
+                    id = id,
+                    deliveries = targets.map { Delivery(it) },
                     timestamp = payload.receivedAt,
                     type = payload.type,
                     sender = payload.sender,
                     body = payload.body,
+                    simSlot = payload.simSlot,
                 ),
             )
         }.take(MAX_FORWARD_LOG_RECORDS)
         persistStatsAndForwardLogs(updatedStats, updatedLogs)
+        return id
     }
 
     @Synchronized
-    fun recordDispatchBatch(
-        successChannels: List<ChannelType>,
-        failures: List<FailureRecord>,
-        dispatchedAt: Long = System.currentTimeMillis(),
-    ) {
-        if (successChannels.isEmpty() && failures.isEmpty()) {
-            return
-        }
-
+    fun recordDelivery(id: String, result: Delivery) {
+        val logs = getRecentForwardLogs()
+        val entry = logs.firstOrNull { it.id == id }
+        // Clearing history while sending must not restore removed messages.
+        if (entry != null && entry.deliveries.none { it.channel == result.channel && it.completedAt == 0L }) return
         val current = getStats()
-        val updatedChannelSuccessCounts = current.channelSuccessCounts.toMutableMap().apply {
-            successChannels.forEach { type ->
-                this[type] = (this[type] ?: 0) + 1
-            }
-        }
-        val updatedStats = current.copy(
-            channelSuccessCounts = updatedChannelSuccessCounts,
-            failureCount = current.failureCount + failures.size,
-            lastDispatchAt = dispatchedAt,
+        val stats = current.copy(
+            lastDispatchAt = result.completedAt,
+            failureCount = current.failureCount + if (result.error.isEmpty()) 0 else 1,
+            channelSuccessCounts = current.channelSuccessCounts.toMutableMap().apply {
+                if (result.error.isEmpty()) this[result.channel] = (this[result.channel] ?: 0) + 1
+            },
         )
-        val updatedFailures = if (failures.isEmpty()) {
-            getRecentFailures()
-        } else {
-            (failures + getRecentFailures()).take(MAX_FAILURE_RECORDS)
-        }
-        persistStatsAndFailures(updatedStats, updatedFailures)
+        persistStatsAndForwardLogs(stats, logs.map { log ->
+            if (log.id != id) log else log.copy(deliveries = log.deliveries.map {
+                if (it.channel == result.channel) result else it
+            })
+        })
+    }
+
+    @Synchronized
+    fun clearHistory() {
+        recentForwardLogsCache = emptyList()
+        recentFailuresCache = emptyList()
+        prefs.edit().remove(KEY_FORWARD_LOGS_JSON).remove(KEY_FAILURES_JSON).apply()
     }
 
     @Synchronized
@@ -202,10 +269,11 @@ class AppRepository private constructor(context: Context) {
                 for (index in 0 until array.length()) {
                     val item = array.optJSONObject(index) ?: continue
                     val type = ChannelType.fromKey(item.optString(JSON_KEY_TYPE)) ?: continue
+                    val slot = SimSlot.fromKey(item.optString(JSON_KEY_SIM_SLOT)) ?: SimSlot.SIM1
                     add(
                         FailureRecord(
                             timestamp = item.optLong(JSON_KEY_TIMESTAMP, 0L),
-                            channelType = type,
+                            channelRef = ChannelRef(simSlot = slot, type = type),
                             summary = item.optString(JSON_KEY_SUMMARY),
                             reason = item.optString(JSON_KEY_REASON),
                         ),
@@ -231,10 +299,20 @@ class AppRepository private constructor(context: Context) {
                     add(
                         ForwardLogRecord(
                             timestamp = item.optLong(JSON_KEY_TIMESTAMP, 0L),
+                            id = item.optString("id"),
+                            deliveries = buildList results@{
+                                val results = item.optJSONArray("deliveries") ?: return@results
+                                for (i in 0 until results.length()) {
+                                    val row = results.optJSONObject(i) ?: continue
+                                    val ref = ChannelRef.fromKey(row.optString("channel")) ?: continue
+                                    add(Delivery(ref, row.optLong("completedAt"), row.optString("error")))
+                                }
+                            },
                             type = ForwardRecordType.fromKey(item.optString(JSON_KEY_RECORD_TYPE))
                                 ?: ForwardRecordType.SMS,
                             sender = item.optString(JSON_KEY_SENDER),
                             body = item.optString(JSON_KEY_BODY),
+                            simSlot = SimSlot.fromKey(item.optString(JSON_KEY_SIM_SLOT)),
                         ),
                     )
                 }
@@ -293,8 +371,7 @@ class AppRepository private constructor(context: Context) {
 
     private fun persistChannels(configs: List<ChannelConfig>) {
         channelConfigsCache = configs
-        enabledChannelsCache = configs.filter { it.enabled && it.isReadyForDispatch() }
-        prefs.edit().putString(KEY_CHANNELS_JSON, serializeChannels(configs)).apply()
+        prefs.edit().putString(KEY_CHANNELS_V2_JSON, serializeChannels(configs)).apply()
     }
 
     private fun persistStatsAndForwardLogs(stats: Stats, logs: List<ForwardLogRecord>) {
@@ -306,43 +383,41 @@ class AppRepository private constructor(context: Context) {
             .apply()
     }
 
-    private fun persistStatsAndFailures(stats: Stats, failures: List<FailureRecord>) {
-        statsCache = stats
-        recentFailuresCache = failures
-        prefs.edit()
-            .putString(KEY_STATS_JSON, serializeStats(stats))
-            .putString(KEY_FAILURES_JSON, serializeFailures(failures))
-            .apply()
-    }
-
     private fun serializeChannels(configs: List<ChannelConfig>): String {
-        val array = JSONArray()
-        configs.forEach { config ->
-            array.put(
-                JSONObject()
-                    .put(JSON_KEY_TYPE, config.type.key)
-                    .put(JSON_KEY_ENABLED, config.enabled)
-                    .put(JSON_KEY_WEBHOOK_URL, config.webhookUrl)
-                    .put(JSON_KEY_SECRET, config.secret)
-                    .put(JSON_KEY_NOTE, config.note)
-                    .put(JSON_KEY_FORWARD_TEMPLATE, config.forwardTemplate)
-                    .put(JSON_KEY_SMTP_HOST, config.smtpHost)
-                    .put(JSON_KEY_SMTP_PORT, config.smtpPort)
-                    .put(JSON_KEY_SMTP_USERNAME, config.smtpUsername)
-                    .put(JSON_KEY_SMTP_PASSWORD, config.smtpPassword)
-                    .put(JSON_KEY_SENDER_EMAIL, config.senderEmail)
-                    .put(JSON_KEY_SENDER_DISPLAY_NAME, config.senderDisplayName)
-                    .put(JSON_KEY_RECIPIENT_EMAIL, config.recipientEmail)
-                    .put(JSON_KEY_USE_TLS, config.useTls),
-            )
+        val root = JSONObject()
+        SimSlot.entries.forEach { slot ->
+            val array = JSONArray()
+            configs.filter { it.simSlot == slot }.forEach { config ->
+                array.put(
+                    JSONObject()
+                        .put(JSON_KEY_TYPE, config.type.key)
+                        .put(JSON_KEY_SIM_SLOT, config.simSlot.key)
+                        .put(JSON_KEY_ENABLED, config.enabled)
+                        .put(JSON_KEY_WEBHOOK_URL, config.webhookUrl)
+                        .put(JSON_KEY_SECRET, config.secret)
+                        .put(JSON_KEY_NOTE, config.note)
+                        .put(JSON_KEY_FORWARD_TEMPLATE, config.forwardTemplate)
+                        .put(JSON_KEY_SMTP_HOST, config.smtpHost)
+                        .put(JSON_KEY_SMTP_PORT, config.smtpPort)
+                        .put(JSON_KEY_SMTP_USERNAME, config.smtpUsername)
+                        .put(JSON_KEY_SMTP_PASSWORD, config.smtpPassword)
+                        .put(JSON_KEY_SENDER_EMAIL, config.senderEmail)
+                        .put(JSON_KEY_SENDER_DISPLAY_NAME, config.senderDisplayName)
+                        .put(JSON_KEY_RECIPIENT_EMAIL, config.recipientEmail)
+                        .put(JSON_KEY_USE_TLS, config.useTls),
+                )
+            }
+            root.put(slot.key, array)
         }
-        return array.toString()
+        return root.toString()
     }
 
     private fun serializeStats(stats: Stats): String {
         val channelSuccessCounts = JSONObject().apply {
-            ChannelType.entries.forEach { type ->
-                stats.channelSuccessCounts[type]?.takeIf { it > 0 }?.let { put(type.key, it) }
+            stats.channelSuccessCounts.forEach { (ref, count) ->
+                if (count > 0) {
+                    put(ref.key, count)
+                }
             }
         }
         return JSONObject()
@@ -354,29 +429,23 @@ class AppRepository private constructor(context: Context) {
             .toString()
     }
 
-    private fun serializeFailures(failures: List<FailureRecord>): String {
-        val array = JSONArray()
-        failures.forEach { record ->
-            array.put(
-                JSONObject()
-                    .put(JSON_KEY_TIMESTAMP, record.timestamp)
-                    .put(JSON_KEY_TYPE, record.channelType.key)
-                    .put(JSON_KEY_SUMMARY, record.summary)
-                    .put(JSON_KEY_REASON, record.reason),
-            )
-        }
-        return array.toString()
-    }
-
     private fun serializeForwardLogs(logs: List<ForwardLogRecord>): String {
         val array = JSONArray()
         logs.forEach { record ->
             array.put(
                 JSONObject()
                     .put(JSON_KEY_TIMESTAMP, record.timestamp)
+                    .put("id", record.id)
+                    .put("deliveries", JSONArray().apply {
+                        record.deliveries.forEach {
+                            put(JSONObject().put("channel", it.channel.key)
+                                .put("completedAt", it.completedAt).put("error", it.error))
+                        }
+                    })
                     .put(JSON_KEY_RECORD_TYPE, record.type.key)
                     .put(JSON_KEY_SENDER, record.sender)
-                    .put(JSON_KEY_BODY, record.body),
+                    .put(JSON_KEY_BODY, record.body)
+                    .put(JSON_KEY_SIM_SLOT, record.simSlot?.key.orEmpty()),
             )
         }
         return array.toString()
@@ -395,6 +464,7 @@ class AppRepository private constructor(context: Context) {
         private const val PREFS_NAME = "sms_forwarder_store"
         private const val KEY_SERVICE_ENABLED = "service_enabled"
         private const val KEY_CHANNELS_JSON = "channels_json"
+        private const val KEY_CHANNELS_V2_JSON = "channels_v2_json"
         private const val KEY_STATS_JSON = "stats_json"
         private const val KEY_FAILURES_JSON = "failures_json"
         private const val KEY_FORWARD_LOGS_JSON = "forward_logs_json"
@@ -402,6 +472,7 @@ class AppRepository private constructor(context: Context) {
         private const val KEY_RECENT_SMS_JSON = "recent_sms_json"
 
         private const val JSON_KEY_TYPE = "type"
+        private const val JSON_KEY_SIM_SLOT = "simSlot"
         private const val JSON_KEY_RECORD_TYPE = "recordType"
         private const val JSON_KEY_ENABLED = "enabled"
         private const val JSON_KEY_WEBHOOK_URL = "webhookUrl"
@@ -427,8 +498,8 @@ class AppRepository private constructor(context: Context) {
         private const val JSON_KEY_SENDER = "sender"
         private const val JSON_KEY_BODY = "body"
 
-        private const val MAX_FAILURE_RECORDS = 10
-        private const val MAX_FORWARD_LOG_RECORDS = 30
-        private const val MAX_FORWARD_FINGERPRINTS = 30
+        const val MAX_FORWARD_LOG_RECORDS = 100
+        // 记住更多已处理的指纹，避免开机重放的历史消息因为指纹被挤掉而重新转发。
+        private const val MAX_FORWARD_FINGERPRINTS = 200
     }
 }

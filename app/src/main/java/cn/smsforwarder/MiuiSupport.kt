@@ -28,12 +28,18 @@ object MiuiSupport {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun hasNotificationPermission(context: Context): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    fun hasNotificationPermission(context: Context): Boolean {        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun hasPhoneStatePermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE,
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     fun hasNotificationAccess(context: Context): Boolean {
@@ -126,6 +132,11 @@ object MiuiSupport {
             "• 通知读取授权已经打开，未接来电可以并入同一条转发链。"
         } else {
             "• 还没打开通知读取授权，未接来电暂时进不来。"
+        }
+        checklist += if (hasPhoneStatePermission(context)) {
+            "• 手机状态权限已经准备好，可以识别短信来自卡1还是卡2。"
+        } else {
+            "• 还没授予手机状态权限，部分机型可能无法区分卡1/卡2 的短信。"
         }
         checklist += if (hasNotificationPermission(context)) {
             "• 系统通知权限已经放行，前台提醒不会被拦住。"

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -17,7 +18,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import cn.smsforwarder.databinding.ActivityMainBinding
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 class MainActivity : AppCompatActivity() {
@@ -28,7 +31,12 @@ class MainActivity : AppCompatActivity() {
     private var suppressUiCallbacks = false
     private var receiverRegistered = false
     private var currentNavigationItemId = R.id.navStatusAuth
+    private var selectedSimSlot: SimSlot = SimSlot.SIM1
     private var feedbackHideRunnable: Runnable? = null
+
+    private lateinit var history: HistoryController
+    private var expandedForm = View.NO_ID
+    private val drafts = mutableMapOf<SimSlot, List<String>>()
 
     private val pageInterpolator = DecelerateInterpolator(1.8f)
 
@@ -54,13 +62,22 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.addOnLayoutChangeListener { root, left, _, right, _, _, _, _, _ ->
+            val inset = ((right - left - dp(640).toInt()) / 2).coerceAtLeast(0)
+            if (root.paddingLeft != inset) root.setPadding(inset, 0, inset, 0)
+        }
 
         repository = AppRepository.getInstance(this)
 
         currentNavigationItemId = savedInstanceState?.getInt(STATE_NAV_ITEM_ID)
             ?: R.id.navStatusAuth
+        selectedSimSlot = SimSlot.fromKey(savedInstanceState?.getString(STATE_SIM_SLOT)) ?: SimSlot.SIM1
 
+        history = HistoryController(this, binding.pageStats, repository, savedInstanceState)
+        expandedForm = savedInstanceState?.getInt("form", expandedForm) ?: expandedForm
         setupListeners()
+        setupPanels()
+        populateChannelFields()
         setupMicroInteractions()
         setupTemplateListeners()
         renderAll()
@@ -72,7 +89,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        history.save(outState)
+        outState.putInt("form", expandedForm)
         outState.putInt(STATE_NAV_ITEM_ID, currentNavigationItemId)
+        outState.putString(STATE_SIM_SLOT, selectedSimSlot.key)
     }
 
     override fun onStart() {
@@ -120,6 +140,11 @@ class MainActivity : AppCompatActivity() {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECEIVE_SMS), REQUEST_SMS_PERMISSION)
             }
         }
+        binding.buttonGrantPhoneState.setOnClickListener {
+            if (!MiuiSupport.hasPhoneStatePermission(this)) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), REQUEST_PHONE_STATE_PERMISSION)
+            }
+        }
         binding.buttonGrantNotificationAccess.setOnClickListener {
             if (!MiuiSupport.hasNotificationAccess(this)) {
                 MiuiSupport.openNotificationListenerSettings(this)
@@ -149,17 +174,19 @@ class MainActivity : AppCompatActivity() {
         binding.navChannelConfig.setOnClickListener { showPage(R.id.navChannelConfig) }
         binding.navDataStats.setOnClickListener { showPage(R.id.navDataStats) }
 
+        binding.buttonSim1.setOnClickListener { selectSimSlot(SimSlot.SIM1) }
+        binding.buttonSim2.setOnClickListener { selectSimSlot(SimSlot.SIM2) }
+
         // Channel actions - using the consolidated wireChannelActions helper
         wireChannelActions(
-            ChannelType.DINGTALK,
             configProvider = {
                 ChannelConfig(
                     type = ChannelType.DINGTALK,
+                    simSlot = selectedSimSlot,
                     enabled = binding.switchDingTalk.isChecked,
                     webhookUrl = binding.editDingTalkWebhook.text.toString().orEmpty(),
                     secret = binding.editDingTalkSecret.text.toString().orEmpty(),
                     note = binding.editDingTalkNote.text.toString().orEmpty(),
-                    forwardTemplate = binding.editForwardTemplate.text.toString().orEmpty(),
                 )
             },
             saveButton = binding.buttonSaveDingTalk,
@@ -168,14 +195,13 @@ class MainActivity : AppCompatActivity() {
         )
 
         wireChannelActions(
-            ChannelType.FEISHU,
             configProvider = {
                 ChannelConfig(
                     type = ChannelType.FEISHU,
+                    simSlot = selectedSimSlot,
                     enabled = binding.switchFeishu.isChecked,
                     webhookUrl = binding.editFeishuWebhook.text.toString().orEmpty(),
                     note = binding.editFeishuNote.text.toString().orEmpty(),
-                    forwardTemplate = binding.editForwardTemplate.text.toString().orEmpty(),
                 )
             },
             saveButton = binding.buttonSaveFeishu,
@@ -184,12 +210,11 @@ class MainActivity : AppCompatActivity() {
         )
 
         wireChannelActions(
-            ChannelType.EMAIL,
             configProvider = {
                 ChannelConfig(
                     type = ChannelType.EMAIL,
+                    simSlot = selectedSimSlot,
                     enabled = binding.switchEmail.isChecked,
-                    forwardTemplate = binding.editForwardTemplate.text.toString().orEmpty(),
                     smtpHost = binding.editEmailSmtpHost.text.toString().orEmpty(),
                     smtpPort = binding.editEmailSmtpPort.text.toString().orEmpty(),
                     smtpUsername = binding.editEmailSmtpUsername.text.toString().orEmpty(),
@@ -209,31 +234,80 @@ class MainActivity : AppCompatActivity() {
     private fun setupTemplateListeners() {
         binding.buttonSaveTemplate.setOnClickListener {
             val template = binding.editForwardTemplate.text.toString().trim()
-            val configs = repository.getChannelConfigs()
-            configs.forEach { config ->
-                repository.saveChannelConfig(config.copy(forwardTemplate = template))
-            }
-            showMessage(getString(R.string.template_saved))
+            repository.saveForwardTemplate(selectedSimSlot, template)
+            if (template.isBlank()) binding.editForwardTemplate.setText(ChannelConfigs.DEFAULT_FORWARD_TEMPLATE)
+            showMessage(getString(R.string.template_saved, selectedSimSlot.displayName))
         }
 
         binding.buttonResetTemplate.setOnClickListener {
-            val configs = repository.getChannelConfigs()
-            configs.forEach { config ->
-                repository.saveChannelConfig(config.copy(forwardTemplate = ""))
-            }
+            repository.saveForwardTemplate(selectedSimSlot, "")
             binding.editForwardTemplate.setText(ChannelConfigs.DEFAULT_FORWARD_TEMPLATE)
-            showMessage(getString(R.string.template_reset_done))
+            showMessage(getString(R.string.template_reset_done, selectedSimSlot.displayName))
         }
 
-        binding.editForwardTemplate.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                updateTemplatePreview()
+        binding.editForwardTemplate.doAfterTextChanged { updateTemplatePreview() }
+        updateTemplatePreview()
+    }
+
+    private fun setupPanels() = with(binding) {
+        val panels = listOf(
+            Triple(openDingTalk, formDingTalk, arrowDingTalk),
+            Triple(openFeishu, formFeishu, arrowFeishu),
+            Triple(openEmail, formEmail, arrowEmail),
+            Triple(openTemplate, formTemplate, arrowTemplate),
+        )
+        fun refreshPanels() {
+            panels.forEach { (header, form, arrow) ->
+                form.isVisible = form.id == expandedForm
+                arrow.rotation = if (form.isVisible) 90f else 0f
+                header.isSelected = form.isVisible
             }
         }
+        refreshPanels()
+        panels.forEach { (header, form, _) ->
+            header.setOnClickListener {
+                dismissKeyboard()
+                expandedForm = if (form.isVisible) View.NO_ID else form.id
+                refreshPanels()
+                if (form.isVisible) header.post {
+                    val bounds = android.graphics.Rect()
+                    header.getDrawingRect(bounds)
+                    pageChannelConfig.offsetDescendantRectToMyCoords(header, bounds)
+                    pageChannelConfig.smoothScrollTo(0, bounds.top - dp(12).toInt())
+                }
+            }
+        }
+        route1.setOnClickListener { selectSimSlot(SimSlot.SIM1); showPage(R.id.navChannelConfig) }
+        route2.setOnClickListener { selectSimSlot(SimSlot.SIM2); showPage(R.id.navChannelConfig) }
+    }
+
+    private fun dismissKeyboard() {
+        currentFocus?.clearFocus()
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(binding.root.windowToken, 0)
+    }
+
+    private fun channelInputs() = with(binding) {
+        listOf(editDingTalkWebhook, editDingTalkSecret, editDingTalkNote, editFeishuWebhook,
+            editFeishuNote, editEmailSmtpHost, editEmailSmtpPort, editEmailSmtpUsername,
+            editEmailSmtpPassword, editEmailSender, editEmailSenderName, editEmailRecipient,
+            editForwardTemplate)
+    }
+
+    private fun selectSimSlot(slot: SimSlot) {
+        if (selectedSimSlot == slot) return
+        dismissKeyboard()
+        drafts[selectedSimSlot] = channelInputs().map { it.text.toString() } + binding.switchEmailTls.isChecked.toString()
+        selectedSimSlot = slot
+        populateChannelFields()
+        drafts[slot]?.let { draft ->
+            channelInputs().forEachIndexed { index, input -> input.setText(draft[index]) }
+            binding.switchEmailTls.isChecked = draft.last().toBoolean()
+        }
+        binding.pageChannelConfig.smoothScrollTo(0, 0)
     }
 
     private fun wireChannelActions(
-        type: ChannelType,
         configProvider: () -> ChannelConfig,
         saveButton: View,
         testButton: View,
@@ -242,7 +316,12 @@ class MainActivity : AppCompatActivity() {
         enableSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (suppressUiCallbacks) return@setOnCheckedChangeListener
             val config = configProvider().copy(enabled = isChecked)
-            saveChannel(config, showToast = false)
+            if (!saveChannel(config, showToast = isChecked)) {
+                suppressUiCallbacks = true
+                enableSwitch.isChecked = repository.getChannelConfigs(config.simSlot)
+                    .firstOrNull { it.type == config.type }?.enabled == true
+                suppressUiCallbacks = false
+            }
         }
 
         saveButton.setOnClickListener {
@@ -258,8 +337,9 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             repository.saveChannelConfig(config)
+            updateSimSelector()
             ForwarderService.enqueueTest(this, config)
-            showMessage(getString(R.string.test_started, type.displayName))
+            showMessage(getString(R.string.test_started, config.displayLabel()))
         }
     }
 
@@ -267,23 +347,25 @@ class MainActivity : AppCompatActivity() {
 
     // region Channel persistence
 
-    private fun saveChannel(config: ChannelConfig, showToast: Boolean) {
+    private fun saveChannel(config: ChannelConfig, showToast: Boolean): Boolean {
         val validationError = validateChannelConfig(config)
         if (validationError != null) {
             if (showToast) showMessage(validationError)
-            return
+            return false
         }
         repository.saveChannelConfig(config)
+        updateSimSelector()
         if (showToast) {
-            showMessage(getString(R.string.save_success, config.type.displayName))
+            showMessage(getString(R.string.save_success, config.displayLabel()))
         }
+        return true
     }
 
     private fun validateChannelConfig(config: ChannelConfig): String? {
         return when (config.type) {
             ChannelType.DINGTALK, ChannelType.FEISHU -> {
                 if (config.webhookUrl.isBlank()) {
-                    getString(R.string.save_failed_empty_url, config.type.displayName)
+                    getString(R.string.save_failed_empty_url, config.displayLabel())
                 } else null
             }
             ChannelType.EMAIL -> {
@@ -308,16 +390,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderAll() {
         showPage(currentNavigationItemId, animate = false)
-        renderRuntimeState()
     }
 
     private fun showPage(navItemId: Int, animate: Boolean = true) {
+        if (animate) dismissKeyboard()
         currentNavigationItemId = navItemId
 
         val pages = mapOf(
             R.id.navStatusAuth to binding.pageStatusAuth,
             R.id.navChannelConfig to binding.pageChannelConfig,
-            R.id.navDataStats to binding.pageStats,
+            R.id.navDataStats to binding.pageStats.root,
         )
 
         pages.forEach { (id, page) ->
@@ -330,7 +412,6 @@ class MainActivity : AppCompatActivity() {
                         .alpha(1f)
                         .setDuration(220)
                         .setInterpolator(pageInterpolator)
-                        .withEndAction { page.scrollTo(0, 0) }
                         .start()
                 }
             } else {
@@ -340,9 +421,7 @@ class MainActivity : AppCompatActivity() {
 
         updateNavigationSelection(navItemId)
 
-        if (navItemId == R.id.navChannelConfig) {
-            populateChannelFields()
-        }
+        renderRuntimeState()
     }
 
     private fun updateNavigationSelection(navItemId: Int) {
@@ -353,7 +432,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyNavigationState(tab: LinearLayout, icon: ImageView, label: TextView, selected: Boolean) {
         val tintColor = if (selected) ContextCompat.getColor(this, R.color.brand_primary) else ContextCompat.getColor(this, R.color.nav_unselected)
-        tab.setBackgroundResource(if (selected) R.drawable.bg_nav_tab_selected else 0)
+        tab.isSelected = selected
+        icon.setBackgroundResource(if (selected) R.drawable.bg_nav_tab_selected else 0)
         icon.setColorFilter(tintColor)
         label.setTextColor(tintColor)
     }
@@ -365,80 +445,40 @@ class MainActivity : AppCompatActivity() {
         val isRunning = ForwarderService.isRunning
         val isEnabled = snapshot.serviceEnabled
 
-        binding.textStatusCompanion.text = MiuiSupport.buildChecklistText(
-            this,
-            isEnabled,
-            isRunning,
-            buildEnabledChannelsText(snapshot.channelConfigs),
-        )
-
-        binding.textServiceStatus.text = if (isRunning) {
-            getString(R.string.service_status_running)
-        } else {
-            getString(R.string.service_status_stopped)
+        val ready = snapshot.channelConfigs.filter { it.enabled && it.isReadyForDispatch() }
+        fun destinations(slot: SimSlot) = ready.filter { it.simSlot == slot }
+            .joinToString("、") { it.type.displayName }.ifEmpty { getString(R.string.route_empty) }
+        binding.routeLabel1.text = destinations(SimSlot.SIM1)
+        binding.routeLabel2.text = destinations(SimSlot.SIM2)
+        binding.textServiceStatus.text = when {
+            !isEnabled -> getString(R.string.state_off)
+            isRunning -> getString(R.string.state_running)
+            else -> getString(R.string.state_inactive)
         }
+        binding.textStatusCompanion.text = when {
+            ready.isEmpty() -> getString(R.string.configure_first)
+            !MiuiSupport.hasSmsPermission(this) -> getString(R.string.grant_first)
+            else -> getString(R.string.active_routes, ready.size)
+        }
+        binding.textMiuiChecklist.isVisible = MiuiSupport.isXiaomiDevice()
 
         // Service switch
         suppressUiCallbacks = true
         binding.switchService.isChecked = isEnabled
         suppressUiCallbacks = false
 
-        // Permission buttons
-        // Permission buttons: granted → brand fill + white text, not granted → secondary style
-        val hasSmsPerm = MiuiSupport.hasSmsPermission(this)
-        binding.buttonGrantSmsPermission.text = if (hasSmsPerm) {
-            getString(R.string.button_sms_permission_granted)
-        } else {
-            getString(R.string.button_sms_permission)
-        }
-        applyPermissionButtonStyle(binding.buttonGrantSmsPermission, hasSmsPerm)
-
-        val hasNotifAccess = MiuiSupport.hasNotificationAccess(this)
-        binding.buttonGrantNotificationAccess.text = if (hasNotifAccess) {
-            getString(R.string.button_notification_access_granted)
-        } else {
-            getString(R.string.button_notification_access)
-        }
-        applyPermissionButtonStyle(binding.buttonGrantNotificationAccess, hasNotifAccess)
-
-        val hasNotifPerm = MiuiSupport.hasNotificationPermission(this)
-        binding.buttonGrantNotifications.text = if (hasNotifPerm) {
-            getString(R.string.button_notification_permission_granted)
-        } else {
-            getString(R.string.button_notification_permission)
-        }
-        applyPermissionButtonStyle(binding.buttonGrantNotifications, hasNotifPerm)
-
+        applyPermissionButtonStyle(binding.buttonGrantSmsPermission, MiuiSupport.hasSmsPermission(this))
+        applyPermissionButtonStyle(binding.buttonGrantPhoneState, MiuiSupport.hasPhoneStatePermission(this))
+        applyPermissionButtonStyle(binding.buttonGrantNotifications, MiuiSupport.hasNotificationPermission(this))
+        applyPermissionButtonStyle(binding.buttonGrantNotificationAccess, MiuiSupport.hasNotificationAccess(this))
         binding.buttonOpenBatterySettings.isVisible = !MiuiSupport.isIgnoringBatteryOptimizations(this)
         binding.buttonOpenAutostartSettings.isVisible = MiuiSupport.isXiaomiDevice()
 
-        // Stats page
-        binding.textReceivedCount.text = snapshot.stats.receivedCount.toString()
-        binding.textChannelSuccessCounts.text = buildChannelSuccessCountsText(snapshot.stats.channelSuccessCounts)
-        binding.textFailureCount.text = snapshot.stats.failureCount.toString()
-
-        // Failures
-        val failures = snapshot.recentFailures
-        if (failures.isEmpty()) {
-            binding.textFailures.text = getString(R.string.failures_empty)
-        } else {
-            binding.textFailures.text = failures.joinToString("\n\n") { record ->
-                getString(
-                    R.string.failure_record_template,
-                    TimeFormatter.format(record.timestamp),
-                    record.channelType.displayName,
-                    record.summary,
-                    record.reason,
-                )
-            }
-        }
-
-        // Forward logs
-        renderForwardLogs(snapshot.recentForwardLogs)
+        if (binding.pageStats.root.isVisible) history.render(snapshot)
     }
 
     private fun populateChannelFields() {
-        val configs = repository.getChannelConfigs()
+        val configs = repository.getChannelConfigs(selectedSimSlot)
         suppressUiCallbacks = true
 
         configs.forEach { config ->
@@ -468,78 +508,67 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Forward template: use the first channel's template as the shared template display
-        val sharedTemplate = configs.firstOrNull()?.forwardTemplate.orEmpty()
-        binding.editForwardTemplate.setText(sharedTemplate.ifBlank { ChannelConfigs.DEFAULT_FORWARD_TEMPLATE })
+        binding.summaryTemplate.text = getString(R.string.sim_template_summary, selectedSimSlot.displayName)
+        binding.editForwardTemplate.setText(configs.first().forwardTemplate.ifBlank {
+            ChannelConfigs.DEFAULT_FORWARD_TEMPLATE
+        })
 
         suppressUiCallbacks = false
+        updateSimSelector()
     }
 
-    private fun renderForwardLogs(logs: List<ForwardLogRecord>) {
-        val container = binding.containerForwardLogs
-        container.removeAllViews()
+    private fun updateSimSelector() {
+        applySimSelectorStyle(binding.buttonSim1, selectedSimSlot == SimSlot.SIM1)
+        applySimSelectorStyle(binding.buttonSim2, selectedSimSlot == SimSlot.SIM2)
 
-        if (logs.isEmpty()) {
-            binding.textForwardLogsEmpty.isVisible = true
-            return
-        }
-
-        binding.textForwardLogsEmpty.isVisible = false
-
-        logs.forEach { record ->
-            val itemView = layoutInflater.inflate(R.layout.item_forward_log, container, false)
-            val chipType = itemView.findViewById<TextView>(R.id.chipLogType)
-            val textSender = itemView.findViewById<TextView>(R.id.textLogSender)
-            val textTimestamp = itemView.findViewById<TextView>(R.id.textLogTimestamp)
-            val textBody = itemView.findViewById<TextView>(R.id.textLogBody)
-
-            when (record.type) {
-                ForwardRecordType.MISSED_CALL -> {
-                    chipType.text = getString(R.string.log_type_missed_call)
-                    chipType.setTextColor(ContextCompat.getColor(this, R.color.brand_primary))
-                    chipType.background = ContextCompat.getDrawable(this, R.drawable.bg_chip_blue)
-                    textSender.text = record.sender
-                    textBody.isVisible = false
-                }
-                ForwardRecordType.SMS -> {
-                    chipType.text = getString(R.string.log_type_sms)
-                    chipType.setTextColor(ContextCompat.getColor(this, R.color.success_green))
-                    chipType.background = ContextCompat.getDrawable(this, R.drawable.bg_chip_green)
-                    textSender.text = record.sender
-                    val preview = record.body.ifBlank { getString(R.string.forward_log_body_empty) }
-                        .replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
-                    textBody.text = preview
-                    textBody.isVisible = true
-                }
+        val configs = repository.getChannelConfigs(selectedSimSlot)
+        configs.forEach { config ->
+            val label = when (config.type) {
+                ChannelType.DINGTALK -> binding.summaryDingTalk
+                ChannelType.FEISHU -> binding.summaryFeishu
+                ChannelType.EMAIL -> binding.summaryEmail
             }
-            textTimestamp.text = TimeFormatter.formatListTimestamp(record.timestamp)
-            container.addView(itemView)
+            val active = config.enabled && config.isReadyForDispatch()
+            label.text = when {
+                active -> getString(R.string.channel_active)
+                config.isReadyForDispatch() -> getString(R.string.state_off)
+                else -> getString(R.string.channel_empty)
+            }
+            label.setTextColor(ContextCompat.getColor(this, if (active) R.color.brand_primary else R.color.text_secondary))
         }
-    }
-
-    private fun buildEnabledChannelsText(configs: List<ChannelConfig>): String {
         val names = configs
             .filter { it.enabled && it.isReadyForDispatch() }
             .map { it.type.displayName }
-        return if (names.isEmpty()) {
-            getString(R.string.enabled_channels_none)
+        binding.textSimSlotSummary.text = if (names.isEmpty()) {
+            getString(R.string.sim_slot_summary_none, selectedSimSlot.displayName)
         } else {
-            getString(R.string.enabled_channels_prefix, names.joinToString(", "))
+            getString(
+                R.string.sim_slot_summary_template,
+                selectedSimSlot.displayName,
+                names.joinToString("、"),
+            )
         }
     }
 
-    private fun buildChannelSuccessCountsText(counts: Map<ChannelType, Int>): String {
-        if (counts.isEmpty()) {
-            return getString(R.string.channel_success_empty)
+    private fun applySimSelectorStyle(button: MaterialButton, selected: Boolean) {
+        button.isSelected = selected
+        if (selected) {
+            button.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.button_selected_fill),
+            )
+            button.setTextColor(ContextCompat.getColor(this, R.color.brand_primary_dark))
+            button.strokeWidth = 0
+            button.strokeColor = null
+        } else {
+            button.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.button_secondary_fill),
+            )
+            button.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            button.strokeWidth = dp(1).toInt()
+            button.strokeColor = ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.border_soft),
+            )
         }
-
-        return ChannelType.entries
-            .mapNotNull { type ->
-                counts[type]
-                    ?.takeIf { it > 0 }
-                    ?.let { count -> getString(R.string.channel_success_item, type.displayName, count) }
-            }
-            .joinToString("\n")
     }
 
     // endregion
@@ -548,6 +577,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupMicroInteractions() {
         applyPressEffect(binding.buttonGrantSmsPermission)
+        applyPressEffect(binding.buttonGrantPhoneState)
         applyPressEffect(binding.buttonGrantNotificationAccess)
         applyPressEffect(binding.buttonGrantNotifications)
         applyPressEffect(binding.buttonOpenBatterySettings)
@@ -638,6 +668,7 @@ class MainActivity : AppCompatActivity() {
             sender = "10086",
             body = "验证码是123456",
             receivedAt = System.currentTimeMillis(),
+            simSlot = selectedSimSlot,
         )
         val rendered = samplePayload.renderTemplate(template, MiuiSupport.deviceLabel())
         binding.textTemplatePreview.text = rendered
@@ -645,25 +676,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyPermissionButtonStyle(button: com.google.android.material.button.MaterialButton, granted: Boolean) {
-        val primaryColor = ContextCompat.getColor(this, R.color.brand_primary)
-        val textColor = ContextCompat.getColorStateList(this, R.color.button_secondary_fill)
-        val strokeColor = ContextCompat.getColorStateList(this, R.color.border_soft)
-        if (granted) {
-            button.backgroundTintList = android.content.res.ColorStateList.valueOf(primaryColor)
-            button.setTextColor(android.graphics.Color.WHITE)
-            button.strokeColor = null
-            button.strokeWidth = 0
-        } else {
-            button.backgroundTintList = textColor
-            button.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            button.strokeColor = strokeColor
-            button.strokeWidth = 1
-        }
+        button.text = if (granted) getString(R.string.granted) else getString(R.string.request_access)
+        button.isEnabled = !granted
+        button.backgroundTintList = ContextCompat.getColorStateList(this,
+            if (granted) R.color.chip_green_fill else R.color.button_secondary_fill)
+        button.setTextColor(ContextCompat.getColor(this, if (granted) R.color.success_green else R.color.brand_primary))
     }
 
     companion object {
         private const val REQUEST_SMS_PERMISSION = 1001
         private const val REQUEST_NOTIFICATION_PERMISSION = 1002
+        private const val REQUEST_PHONE_STATE_PERMISSION = 1003
         private const val STATE_NAV_ITEM_ID = "state_nav_item_id"
+        private const val STATE_SIM_SLOT = "state_sim_slot"
     }
 }

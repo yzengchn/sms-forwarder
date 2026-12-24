@@ -1,1096 +1,1224 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app_surface">
-
+    android:background="@color/screen_top">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
-
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
-
-            <!-- ═══ Page 1: Status & Auth ═══ -->
             <ScrollView
-                android:id="@+id/pageStatusAuth"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:overScrollMode="never"
-                android:paddingBottom="@dimen/scroll_padding_bottom">
-
+                android:id="@+id/pageStatusAuth">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingStart="@dimen/page_padding_horizontal"
-                    android:paddingTop="@dimen/page_padding_top"
-                    android:paddingEnd="@dimen/page_padding_horizontal"
-                    android:paddingBottom="@dimen/page_padding_bottom">
-
+                    android:paddingHorizontal="@dimen/page_padding_horizontal"
+                    android:paddingTop="24dp"
+                    android:paddingBottom="36dp"
+                    android:focusableInTouchMode="true">
                     <TextView
-                        style="@style/Text.SmsForwarder.PageTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/nav_status_auth" />
-
-                    <TextView
-                        style="@style/Text.SmsForwarder.PageSubtitle"
+                        android:text="@string/app_name"
+                        android:textSize="27sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="20dp" />
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/status_page_summary" />
-
-                    <!-- Service status hero card -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_large"
-                        style="@style/Widget.SmsForwarder.HeroCard">
-
+                        android:clipToOutline="true"
+                        android:background="@drawable/flight">
+                        <ImageView
+                            android:layout_width="142dp"
+                            android:layout_height="150dp"
+                            android:layout_gravity="end|center_vertical"
+                            android:src="@drawable/airmail" />
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
+                            android:padding="20dp"
+                            android:layout_marginEnd="108dp">
                             <TextView
-                                style="@style/Text.SmsForwarder.ChipBlue"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/service_label"
+                                android:textSize="14sp"
+                                android:textColor="@color/highlight_caption" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textSize="26sp"
+                                android:textColor="@color/brand_primary_dark"
+                                android:textStyle="bold"
+                                android:layout_marginTop="5dp"
+                                android:id="@+id/textServiceStatus" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textSize="13sp"
+                                android:textColor="@color/highlight_caption"
+                                android:layout_marginTop="5dp"
+                                android:id="@+id/textStatusCompanion" />
+                            <com.google.android.material.switchmaterial.SwitchMaterial
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/status_chip_label" />
-
-                            <TextView
-                                android:id="@+id/textStatusCompanion"
-                                style="@style/Text.SmsForwarder.Body"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_large" />
-
-                            <TextView
-                                android:id="@+id/textServiceStatus"
-                                style="@style/Text.SmsForwarder.Headline"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_medium" />
-
-                            <!-- Service toggle row -->
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_xlarge"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <LinearLayout
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/service_enabled"
-                                        android:textColor="@color/text_primary"
-                                        android:textSize="16sp"
-                                        android:textStyle="bold" />
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="@dimen/space_tiny"
-                                        android:text="@string/service_switch_summary"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="14sp" />
-                                </LinearLayout>
-
-                                <com.google.android.material.switchmaterial.SwitchMaterial
-                                    android:id="@+id/switchService"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/textMiuiChecklist"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_xlarge"
-                                android:lineSpacingExtra="3dp"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:minHeight="48dp"
+                                android:contentDescription="@string/service_label"
+                                app:thumbTint="#FFFFFF"
+                                app:trackTint="@color/service_track"
+                                app:switchMinWidth="50dp"
+                                android:id="@+id/switchService" />
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Permission actions card -->
-                    <com.google.android.material.card.MaterialCardView
+                    </FrameLayout>
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_medium"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
+                        android:text="@string/routes_title"
+                        android:textSize="17sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="12dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardTitle"
-                                android:layout_width="match_parent"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/route1">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_sim"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/status_actions_title" />
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardSubtitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/status_actions_summary" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonGrantSmsPermission"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_medium"
-                                android:text="@string/button_sms_permission" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonGrantNotifications"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/button_notification_permission" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonGrantNotificationAccess"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/button_notification_access" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonOpenBatterySettings"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/button_battery_optimization" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonOpenAutostartSettings"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/button_open_autostart" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/buttonOpenAppSettings"
-                                style="@style/Widget.SmsForwarder.SecondaryButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/button_open_settings" />
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/sim_one"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/routeLabel1" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more" />
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/border_soft" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/route2">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_sim"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/sim_two"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/routeLabel2" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/permissions_title"
+                        android:textSize="17sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="12dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_sms"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_sms"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_sms_detail"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp" />
+                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                style="@style/Widget.SmsForwarder.SecondaryButton"
+                                android:paddingHorizontal="12dp"
+                                android:minWidth="74dp"
+                                android:textSize="13sp"
+                                android:id="@+id/buttonGrantSmsPermission" />
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/border_soft" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_sim"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_phone"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_phone_detail"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp" />
+                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                style="@style/Widget.SmsForwarder.SecondaryButton"
+                                android:paddingHorizontal="12dp"
+                                android:minWidth="74dp"
+                                android:textSize="13sp"
+                                android:id="@+id/buttonGrantPhoneState" />
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/border_soft" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_call"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_read"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_read_detail"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp" />
+                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                style="@style/Widget.SmsForwarder.SecondaryButton"
+                                android:paddingHorizontal="12dp"
+                                android:minWidth="74dp"
+                                android:textSize="13sp"
+                                android:id="@+id/buttonGrantNotificationAccess" />
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/border_soft" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_bell"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_post"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/permission_post_detail"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp" />
+                            </LinearLayout>
+                            <com.google.android.material.button.MaterialButton
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                style="@style/Widget.SmsForwarder.SecondaryButton"
+                                android:paddingHorizontal="12dp"
+                                android:minWidth="74dp"
+                                android:textSize="13sp"
+                                android:id="@+id/buttonGrantNotifications" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/background_title"
+                        android:textSize="17sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="12dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp">
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/button_battery_optimization"
+                            style="@style/Widget.SmsForwarder.SecondaryButton"
+                            android:gravity="start|center_vertical"
+                            app:backgroundTint="@android:color/transparent"
+                            app:icon="@drawable/ic_more"
+                            app:iconGravity="end"
+                            app:iconTint="@color/brand_primary"
+                            android:id="@+id/buttonOpenBatterySettings" />
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/autostart_action"
+                            style="@style/Widget.SmsForwarder.SecondaryButton"
+                            android:gravity="start|center_vertical"
+                            app:backgroundTint="@android:color/transparent"
+                            app:icon="@drawable/ic_more"
+                            app:iconGravity="end"
+                            app:iconTint="@color/brand_primary"
+                            android:id="@+id/buttonOpenAutostartSettings" />
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_action"
+                            style="@style/Widget.SmsForwarder.SecondaryButton"
+                            android:gravity="start|center_vertical"
+                            app:backgroundTint="@android:color/transparent"
+                            app:icon="@drawable/ic_more"
+                            app:iconGravity="end"
+                            app:iconTint="@color/brand_primary"
+                            android:id="@+id/buttonOpenAppSettings" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/lock_tip"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_secondary"
+                        android:layout_marginTop="10dp"
+                        android:id="@+id/textMiuiChecklist" />
                 </LinearLayout>
             </ScrollView>
-     <ScrollView
-                android:id="@+id/pageChannelConfig"
+            <ScrollView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:overScrollMode="never"
-                android:paddingBottom="@dimen/scroll_padding_bottom"
-                android:visibility="gone">
-
+                android:visibility="gone"
+                android:id="@+id/pageChannelConfig">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingStart="@dimen/page_padding_horizontal"
-                    android:paddingTop="@dimen/page_padding_top"
-                    android:paddingEnd="@dimen/page_padding_horizontal"
-                    android:paddingBottom="@dimen/page_padding_bottom">
-
-                    <TextView
-                        style="@style/Text.SmsForwarder.PageTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/nav_channel_config" />
-
+                    android:paddingHorizontal="@dimen/page_padding_horizontal"
+                    android:paddingTop="24dp"
+                    android:paddingBottom="36dp"
+                    android:focusableInTouchMode="true">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:lineSpacingExtra="2dp"
-                        android:text="@string/channel_page_summary"
+                        android:text="@string/channels_title"
+                        android:textSize="27sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="20dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sim_one"
+                            style="@style/Widget.SmsForwarder.SecondaryButton"
+                            android:id="@+id/buttonSim1"
+                            android:layout_weight="1" />
+                        <Space
+                            android:layout_width="8dp"
+                            android:layout_height="1dp" />
+                        <com.google.android.material.button.MaterialButton
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sim_two"
+                            style="@style/Widget.SmsForwarder.SecondaryButton"
+                            android:id="@+id/buttonSim2"
+                            android:layout_weight="1" />
+                    </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="15sp" />
-
-                    <com.google.android.material.card.MaterialCardView
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="12dp"
+                        android:id="@+id/textSimSlotSummary" />
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_large"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp"
+                        android:layout_marginBottom="10dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/openDingTalk">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_bolt"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/ding_name"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/webhook_label"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/summaryDingTalk" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more"
+                                android:id="@+id/arrowDingTalk" />
+                        </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
+                            android:visibility="gone"
+                            android:paddingVertical="8dp"
+                            android:id="@+id/formDingTalk">
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="@color/border_soft" />
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <LinearLayout
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+                                <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/channel_card_title_dingtalk"
-                                        android:textColor="@color/text_primary"
-                                        android:textSize="18sp"
-                                        android:textStyle="bold" />
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="4dp"
-                                        android:text="@string/channel_card_summary_dingtalk"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="14sp" />
-                                </LinearLayout>
-
+                                    android:text="@string/channel_toggle"
+                                    android:textSize="14sp"
+                                    android:textColor="@color/text_primary"
+                                    android:layout_weight="1" />
                                 <com.google.android.material.switchmaterial.SwitchMaterial
-                                    android:id="@+id/switchDingTalk"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="" />
+                                    android:minHeight="48dp"
+                                    android:contentDescription="@string/ding_toggle"
+                                    android:id="@+id/switchDingTalk" />
                             </LinearLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="16dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/channel_webhook_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editDingTalkWebhook"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textUri"
-                                    android:maxLines="2"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editDingTalkWebhook" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/channel_secret_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp"
+                                app:endIconMode="password_toggle">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editDingTalkSecret"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textPassword"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editDingTalkSecret" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/channel_note_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editDingTalkNote"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textCapSentences"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editDingTalkNote" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/card_margin_top"
-                                android:orientation="horizontal">
-
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginTop="10dp">
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonSaveDingTalk"
-                                    style="@style/Widget.SmsForwarder.PrimaryButton"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_save_channel" />
-
-                                <Space
-                                    android:layout_width="10dp"
-                                    android:layout_height="1dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonTestDingTalk"
+                                    android:text="@string/test_save"
                                     style="@style/Widget.SmsForwarder.SecondaryButton"
+                                    android:id="@+id/buttonTestDingTalk"
+                                    android:layout_weight="1" />
+                                <Space
+                                    android:layout_width="8dp"
+                                    android:layout_height="1dp" />
+                                <com.google.android.material.button.MaterialButton
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_test_channel" />
+                                    android:text="@string/button_save_channel"
+                                    style="@style/Widget.SmsForwarder.PrimaryButton"
+                                    android:id="@+id/buttonSaveDingTalk"
+                                    android:layout_weight="1" />
                             </LinearLayout>
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <com.google.android.material.card.MaterialCardView
+                    </LinearLayout>
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp"
+                        android:layout_marginBottom="10dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/openFeishu">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_plane"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/feishu_name"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/webhook_label"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/summaryFeishu" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more"
+                                android:id="@+id/arrowFeishu" />
+                        </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
+                            android:visibility="gone"
+                            android:paddingVertical="8dp"
+                            android:id="@+id/formFeishu">
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="@color/border_soft" />
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <LinearLayout
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+                                <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/channel_card_title_feishu"
-                                        android:textColor="@color/text_primary"
-                                        android:textSize="18sp"
-                                        android:textStyle="bold" />
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="4dp"
-                                        android:text="@string/channel_card_summary_feishu"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="14sp" />
-                                </LinearLayout>
-
+                                    android:text="@string/channel_toggle"
+                                    android:textSize="14sp"
+                                    android:textColor="@color/text_primary"
+                                    android:layout_weight="1" />
                                 <com.google.android.material.switchmaterial.SwitchMaterial
-                                    android:id="@+id/switchFeishu"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="" />
+                                    android:minHeight="48dp"
+                                    android:contentDescription="@string/feishu_toggle"
+                                    android:id="@+id/switchFeishu" />
                             </LinearLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="16dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/channel_webhook_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editFeishuWebhook"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textUri"
-                                    android:maxLines="2"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editFeishuWebhook" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/channel_note_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editFeishuNote"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textCapSentences"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editFeishuNote" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/card_margin_top"
-                                android:orientation="horizontal">
-
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginTop="10dp">
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonSaveFeishu"
-                                    style="@style/Widget.SmsForwarder.PrimaryButton"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_save_channel" />
-
-                                <Space
-                                    android:layout_width="10dp"
-                                    android:layout_height="1dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonTestFeishu"
+                                    android:text="@string/test_save"
                                     style="@style/Widget.SmsForwarder.SecondaryButton"
+                                    android:id="@+id/buttonTestFeishu"
+                                    android:layout_weight="1" />
+                                <Space
+                                    android:layout_width="8dp"
+                                    android:layout_height="1dp" />
+                                <com.google.android.material.button.MaterialButton
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_test_channel" />
+                                    android:text="@string/button_save_channel"
+                                    style="@style/Widget.SmsForwarder.PrimaryButton"
+                                    android:id="@+id/buttonSaveFeishu"
+                                    android:layout_weight="1" />
                             </LinearLayout>
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <com.google.android.material.card.MaterialCardView
+                    </LinearLayout>
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp"
+                        android:layout_marginBottom="10dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/openEmail">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_mail"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/mail_name"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/smtp_label"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/summaryEmail" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more"
+                                android:id="@+id/arrowEmail" />
+                        </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
+                            android:visibility="gone"
+                            android:paddingVertical="8dp"
+                            android:id="@+id/formEmail">
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="@color/border_soft" />
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <LinearLayout
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+                                <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/channel_card_title_email"
-                                        android:textColor="@color/text_primary"
-                                        android:textSize="18sp"
-                                        android:textStyle="bold" />
-
-                                    <TextView
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginTop="4dp"
-                                        android:text="@string/channel_card_summary_email"
-                                        android:textColor="@color/text_secondary"
-                                        android:textSize="14sp" />
-                                </LinearLayout>
-
+                                    android:text="@string/channel_toggle"
+                                    android:textSize="14sp"
+                                    android:textColor="@color/text_primary"
+                                    android:layout_weight="1" />
                                 <com.google.android.material.switchmaterial.SwitchMaterial
-                                    android:id="@+id/switchEmail"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="" />
+                                    android:minHeight="48dp"
+                                    android:contentDescription="@string/mail_toggle"
+                                    android:id="@+id/switchEmail" />
                             </LinearLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="16dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_smtp_host_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSmtpHost"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textEmailAddress"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSmtpHost" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_smtp_port_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSmtpPort"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="number"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSmtpPort" />
                             </com.google.android.material.textfield.TextInputLayout>
-
-                            <com.google.android.material.switchmaterial.SwitchMaterial
-                                android:id="@+id/switchEmailTls"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:text="@string/email_tls_label"
-                                android:textColor="@color/text_secondary" />
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_smtp_username_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSmtpUsername"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textEmailAddress"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSmtpUsername" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_smtp_password_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp"
+                                app:endIconMode="password_toggle">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSmtpPassword"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textPassword"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSmtpPassword" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_sender_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSender"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textEmailAddress"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSender" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_sender_name_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailSenderName"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textCapSentences"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailSenderName" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/email_recipient_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editEmailRecipient"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="textEmailAddress"
-                                    android:textColor="@color/text_primary" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editEmailRecipient" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/card_margin_top"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonSaveEmail"
-                                    style="@style/Widget.SmsForwarder.PrimaryButton"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+                                <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_save_channel" />
-
-                                <Space
-                                    android:layout_width="10dp"
-                                    android:layout_height="1dp" />
-
+                                    android:text="@string/email_tls_label"
+                                    android:textSize="14sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_weight="1" />
+                                <com.google.android.material.switchmaterial.SwitchMaterial
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="48dp"
+                                    android:contentDescription="@string/tls_toggle"
+                                    android:id="@+id/switchEmailTls" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginTop="10dp">
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonTestEmail"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/test_save"
                                     style="@style/Widget.SmsForwarder.SecondaryButton"
+                                    android:id="@+id/buttonTestEmail"
+                                    android:layout_weight="1" />
+                                <Space
+                                    android:layout_width="8dp"
+                                    android:layout_height="1dp" />
+                                <com.google.android.material.button.MaterialButton
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_test_channel" />
+                                    android:text="@string/button_save_channel"
+                                    style="@style/Widget.SmsForwarder.PrimaryButton"
+                                    android:id="@+id/buttonSaveEmail"
+                                    android:layout_weight="1" />
                             </LinearLayout>
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Forward Template Card -->
-                    <com.google.android.material.card.MaterialCardView
+                    </LinearLayout>
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_large"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
+                        android:text="@string/message_section"
+                        android:textSize="17sp"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="12dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/panel"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="4dp"
+                        android:layout_marginBottom="10dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="70dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:id="@+id/openTemplate">
+                            <ImageView
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:src="@drawable/ic_edit"
+                                android:padding="9dp"
+                                android:background="@drawable/tile" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:layout_weight="1">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/template_name"
+                                    android:textSize="16sp"
+                                    android:textColor="@color/text_primary"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    android:layout_marginTop="3dp"
+                                    android:id="@+id/summaryTemplate" />
+                            </LinearLayout>
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_more"
+                                android:id="@+id/arrowTemplate" />
+                        </LinearLayout>
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="@dimen/card_padding">
-
+                            android:visibility="gone"
+                            android:paddingVertical="8dp"
+                            android:id="@+id/formTemplate">
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:background="@color/border_soft" />
                             <TextView
-                                style="@style/Text.SmsForwarder.ChipBlue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/template_chip_label" />
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardTitle"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_medium"
-                                android:text="@string/template_card_title" />
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardSubtitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/template_card_summary" />
-
+                                android:text="@string/template_available_vars"
+                                android:textSize="13sp"
+                                android:textColor="@color/text_secondary"
+                                android:paddingBottom="12dp" />
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_large"
+                                style="@style/Widget.SmsForwarder.InputLayout"
                                 android:hint="@string/template_hint"
-                                style="@style/Widget.SmsForwarder.InputLayout">
-
+                                android:layout_marginBottom="10dp">
                                 <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/editForwardTemplate"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:gravity="top"
                                     android:inputType="textMultiLine"
                                     android:minLines="5"
-                                    android:maxLines="10"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="13sp" />
+                                    android:textSize="15sp"
+                                    android:id="@+id/editForwardTemplate" />
                             </com.google.android.material.textfield.TextInputLayout>
-
                             <TextView
-                                android:id="@+id/textTemplatePreview"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_medium"
-                                android:background="@color/input_fill"
-                                android:padding="@dimen/card_padding"
+                                android:text="@string/preview_label"
+                                android:textSize="14sp"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="13sp"
-                                android:visibility="gone" />
-
+                                android:textStyle="bold"
+                                android:paddingBottom="8dp" />
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_medium"
-                                android:text="@string/template_available_vars"
-                                android:textColor="@color/text_tertiary"
-                                android:textSize="12sp" />
-
+                                android:textSize="14sp"
+                                android:textColor="@color/text_secondary"
+                                android:padding="12dp"
+                                android:background="@drawable/preview"
+                                android:id="@+id/textTemplatePreview" />
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/card_margin_top"
-                                android:orientation="horizontal">
-
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginTop="10dp">
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonResetTemplate"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/template_reset"
                                     style="@style/Widget.SmsForwarder.SecondaryButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/template_reset" />
-
+                                    android:id="@+id/buttonResetTemplate"
+                                    android:layout_weight="1" />
                                 <Space
-                                    android:layout_width="10dp"
+                                    android:layout_width="8dp"
                                     android:layout_height="1dp" />
-
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/buttonSaveTemplate"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/save_template"
                                     style="@style/Widget.SmsForwarder.PrimaryButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/button_save_channel" />
+                                    android:id="@+id/buttonSaveTemplate"
+                                    android:layout_weight="1" />
                             </LinearLayout>
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
                 </LinearLayout>
             </ScrollView>
-
-       
-            <!-- ═══ Page 3: Data Stats ═══ -->
-            <ScrollView
+            <include
                 android:id="@+id/pageStats"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:overScrollMode="never"
-                android:paddingBottom="@dimen/scroll_padding_bottom"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="@dimen/page_padding_horizontal"
-                    android:paddingTop="@dimen/page_padding_top"
-                    android:paddingEnd="@dimen/page_padding_horizontal"
-                    android:paddingBottom="@dimen/page_padding_bottom">
-
-                    <TextView
-                        style="@style/Text.SmsForwarder.PageTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/nav_data_stats" />
-
-                    <TextView
-                        style="@style/Text.SmsForwarder.PageSubtitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stats_page_summary" />
-
-                    <!-- Stats hero card (compact) -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_medium"
-                        style="@style/Widget.SmsForwarder.HeroCard">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="@dimen/space_small">
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.ChipGreen"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/stats_chip_label" />
-
-                            <!-- Stat counters row -->
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.card.MaterialCardView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="3dp"
-                                    android:layout_weight="1"
-                                    style="@style/Widget.SmsForwarder.GlassCard">
-
-                                    <LinearLayout
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:padding="@dimen/space_small">
-
-                                        <TextView
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content"
-                                            android:text="@string/stats_received_label"
-                                            android:textColor="@color/text_secondary"
-                                            android:textSize="12sp" />
-
-                                        <TextView
-                                            android:id="@+id/textReceivedCount"
-                                            style="@style/Text.SmsForwarder.StatNumber"
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content" />
-                                    </LinearLayout>
-                                </com.google.android.material.card.MaterialCardView>
-
-                                <com.google.android.material.card.MaterialCardView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
-                                    android:layout_marginEnd="3dp"
-                                    android:layout_weight="1"
-                                    style="@style/Widget.SmsForwarder.GlassCard">
-
-                                    <LinearLayout
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:padding="@dimen/space_small">
-
-                                        <TextView
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content"
-                                            android:text="@string/stats_channel_success_label"
-                                            android:textColor="@color/text_secondary"
-                                            android:textSize="12sp" />
-
-                                        <TextView
-                                            android:id="@+id/textChannelSuccessCounts"
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginTop="4dp"
-                                            android:lineSpacingExtra="2dp"
-                                            android:textColor="@color/text_primary"
-                                            android:textSize="13sp" />
-                                    </LinearLayout>
-                                </com.google.android.material.card.MaterialCardView>
-
-                                <com.google.android.material.card.MaterialCardView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="3dp"
-                                    android:layout_weight="1"
-                                    style="@style/Widget.SmsForwarder.GlassCard">
-
-                                    <LinearLayout
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:orientation="vertical"
-                                        android:padding="@dimen/space_small">
-
-                                        <TextView
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content"
-                                            android:text="@string/stats_failure_label"
-                                            android:textColor="@color/text_secondary"
-                                            android:textSize="12sp" />
-
-                                        <TextView
-                                            android:id="@+id/textFailureCount"
-                                            style="@style/Text.SmsForwarder.StatNumber"
-                                            android:layout_width="match_parent"
-                                            android:layout_height="wrap_content" />
-                                    </LinearLayout>
-                                </com.google.android.material.card.MaterialCardView>
-                            </LinearLayout>
-
-                            <!-- Failures -->
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                style="@style/Widget.SmsForwarder.GlassCard">
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:orientation="vertical"
-                                    android:padding="@dimen/space_small">
-
-                                    <TextView
-                                        style="@style/Text.SmsForwarder.CardTitle"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/failures_card_title" />
-
-                                    <TextView
-                                        android:id="@+id/textFailures"
-                                        style="@style/Text.SmsForwarder.CardSubtitle"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content" />
-                                </LinearLayout>
-                            </com.google.android.material.card.MaterialCardView>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Forward logs card -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_medium"
-                        style="@style/Widget.SmsForwarder.GlassCard">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="@dimen/space_small">
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardTitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/forward_logs_card_title" />
-
-                            <TextView
-                                style="@style/Text.SmsForwarder.CardSubtitle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/forward_logs_card_summary" />
-
-                            <TextView
-                                android:id="@+id/textForwardLogsEmpty"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:text="@string/forward_logs_empty"
-                                android:textColor="@color/text_tertiary"
-                                android:textSize="14sp" />
-
-                            <LinearLayout
-                                android:id="@+id/containerForwardLogs"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/space_small"
-                                android:orientation="vertical" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
-            </ScrollView>
+                layout="@layout/page_history" />
         </FrameLayout>
-
-        <!-- ═══ Bottom navigation bar ═══ -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/border_soft" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_nav_shell"
-            android:elevation="@dimen/space_xlarge"
             android:orientation="horizontal"
-            android:padding="@dimen/nav_padding">
-
+            android:gravity="center_vertical"
+            android:background="#FFFFFF">
             <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingVertical="9dp"
+                android:background="?attr/selectableItemBackground"
                 android:id="@+id/navStatusAuth"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/bg_nav_tab_selected"
-                android:gravity="center"
-                android:minHeight="@dimen/nav_height"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_small"
-                android:paddingBottom="@dimen/space_small">
-
+                android:layout_weight="1">
                 <ImageView
-                    android:id="@+id/iconNavStatus"
-                    android:layout_width="@dimen/nav_icon_size"
-                    android:layout_height="@dimen/nav_icon_size"
+                    android:layout_width="60dp"
+                    android:layout_height="32dp"
+                    android:padding="4dp"
                     android:src="@drawable/ic_nav_status"
-                    app:tint="@color/brand_primary" />
-
+                    android:id="@+id/iconNavStatus" />
                 <TextView
-                    android:id="@+id/labelNavStatus"
-                    style="@style/Text.SmsForwarder.NavLabel"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/nav_status_auth"
-                    android:textColor="@color/brand_primary" />
+                    android:text="@string/nav_home"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:gravity="center"
+                    android:layout_marginTop="3dp"
+                    android:id="@+id/labelNavStatus" />
             </LinearLayout>
-
             <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingVertical="9dp"
+                android:background="?attr/selectableItemBackground"
                 android:id="@+id/navChannelConfig"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:minHeight="@dimen/nav_height"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/space_small"
-                android:paddingBottom="@dimen/space_small">
-
+                android:layout_weight="1">
                 <ImageView
-                    android:id="@+id/iconNavChannels"
-                    android:layout_width="@dimen/nav_icon_size"
-                    android:layout_height="@dimen/nav_icon_size"
+                    android:layout_width="60dp"
+                    android:layout_height="32dp"
+                    android:padding="4dp"
                     android:src="@drawable/ic_nav_channels"
-                    app:tint="@color/nav_unselected" />
-
+                    android:id="@+id/iconNavChannels" />
                 <TextView
-                    android:id="@+id/labelNavChannels"
-                    style="@style/Text.SmsForwarder.NavLabel"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/nav_channel_config"
-                    android:textColor="@color/nav_unselected" />
+                    android:text="@string/nav_routes"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:gravity="center"
+                    android:layout_marginTop="3dp"
+                    android:id="@+id/labelNavChannels" />
             </LinearLayout>
-
             <LinearLayout
-                android:id="@+id/navDataStats"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:minHeight="@dimen/nav_height"
                 android:orientation="vertical"
-                android:paddingTop="@dimen/space_small"
-                android:paddingBottom="@dimen/space_small">
-
+                android:gravity="center"
+                android:paddingVertical="9dp"
+                android:background="?attr/selectableItemBackground"
+                android:id="@+id/navDataStats"
+                android:layout_weight="1">
                 <ImageView
-                    android:id="@+id/iconNavStats"
-                    android:layout_width="@dimen/nav_icon_size"
-                    android:layout_height="@dimen/nav_icon_size"
+                    android:layout_width="60dp"
+                    android:layout_height="32dp"
+                    android:padding="4dp"
                     android:src="@drawable/ic_nav_stats"
-                    app:tint="@color/nav_unselected" />
-
+                    android:id="@+id/iconNavStats" />
                 <TextView
-                    android:id="@+id/labelNavStats"
-                    style="@style/Text.SmsForwarder.NavLabel"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/nav_data_stats"
-                    android:textColor="@color/nav_unselected" />
+                    android:text="@string/nav_history"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:gravity="center"
+                    android:layout_marginTop="3dp"
+                    android:id="@+id/labelNavStats" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-
-    <!-- Feedback toast overlay -->
     <TextView
-        android:id="@+id/textFeedbackBubble"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="@dimen/space_large"
-        android:background="@drawable/bg_feedback_bubble"
-        android:elevation="@dimen/space_xlarge"
-        android:gravity="center"
-        android:maxWidth="@dimen/bubble_max_width"
-        android:paddingStart="@dimen/bubble_padding_h"
-        android:paddingTop="@dimen/bubble_padding_v"
-        android:paddingEnd="@dimen/bubble_padding_h"
-        android:paddingBottom="@dimen/bubble_padding_v"
-        android:textColor="@color/feedback_text"
         android:textSize="14sp"
-        android:visibility="gone" />
+        android:textColor="@color/feedback_text"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="86dp"
+        android:padding="16dp"
+        android:maxWidth="@dimen/bubble_max_width"
+        android:background="@drawable/bg_feedback_bubble"
+        android:visibility="gone"
+        android:accessibilityLiveRegion="polite"
+        android:id="@+id/textFeedbackBubble" />
 </FrameLayout>

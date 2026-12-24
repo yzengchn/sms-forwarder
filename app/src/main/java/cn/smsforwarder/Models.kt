@@ -1,7 +1,44 @@
 package cn.smsforwarder
 
+enum class SimSlot(val index: Int, val key: String, val displayName: String) {
+    SIM1(0, "sim1", "卡1"),
+    SIM2(1, "sim2", "卡2"),
+    ;
+
+    companion object {
+        fun fromIndex(value: Int): SimSlot? = entries.firstOrNull { it.index == value }
+
+        fun fromKey(value: String?): SimSlot? = entries.firstOrNull { it.key == value }
+    }
+}
+
+data class ChannelRef(
+    val simSlot: SimSlot,
+    val type: ChannelType,
+) {
+    val key: String
+        get() = "${simSlot.key}:${type.key}"
+
+    fun displayName(): String = "${simSlot.displayName}·${type.displayName}"
+
+    companion object {
+        fun fromKey(value: String?): ChannelRef? {
+            if (value.isNullOrBlank()) return null
+            val parts = value.split(':')
+            return if (parts.size == 2) {
+                val slot = SimSlot.fromKey(parts[0]) ?: return null
+                val type = ChannelType.fromKey(parts[1]) ?: return null
+                ChannelRef(slot, type)
+            } else {
+                ChannelType.fromKey(value)?.let { ChannelRef(SimSlot.SIM1, it) }
+            }
+        }
+    }
+}
+
 data class ChannelConfig(
     val type: ChannelType,
+    val simSlot: SimSlot = SimSlot.SIM1,
     val enabled: Boolean = false,
     val webhookUrl: String = "",
     val secret: String = "",
@@ -44,7 +81,7 @@ enum class ForwardRecordType(val key: String, val displayName: String) {
 
 data class Stats(
     val receivedCount: Int = 0,
-    val channelSuccessCounts: Map<ChannelType, Int> = emptyMap(),
+    val channelSuccessCounts: Map<ChannelRef, Int> = emptyMap(),
     val failureCount: Int = 0,
     val lastReceivedAt: Long = 0L,
     val lastDispatchAt: Long = 0L,
@@ -56,17 +93,46 @@ fun Stats.totalSuccessCount(): Int {
 
 data class FailureRecord(
     val timestamp: Long,
-    val channelType: ChannelType,
+    val channelRef: ChannelRef,
     val summary: String,
     val reason: String,
 )
+
+data class Delivery(
+    val channel: ChannelRef,
+    val completedAt: Long = 0,
+    val error: String = "",
+)
+
+enum class DeliveryState(val label: String) {
+    UNKNOWN("历史记录"), SKIPPED("未转发"), PENDING("投递中"), INTERRUPTED("结果不完整"),
+    SUCCESS("成功"), PARTIAL("部分失败"), FAILED("失败")
+}
 
 data class ForwardLogRecord(
     val timestamp: Long,
     val type: ForwardRecordType = ForwardRecordType.SMS,
     val sender: String,
     val body: String,
-)
+    val simSlot: SimSlot? = null,
+    val id: String = "",
+    val deliveries: List<Delivery> = emptyList(),
+) {
+    val state: DeliveryState get() = when {
+        id.isEmpty() -> DeliveryState.UNKNOWN
+        deliveries.isEmpty() -> DeliveryState.SKIPPED
+        deliveries.any { it.completedAt == 0L } ->
+            if (id.startsWith(processPrefix)) DeliveryState.PENDING else DeliveryState.INTERRUPTED
+        deliveries.all { it.error.isEmpty() } -> DeliveryState.SUCCESS
+        deliveries.all { it.error.isNotEmpty() } -> DeliveryState.FAILED
+        else -> DeliveryState.PARTIAL
+    }
+
+    companion object {
+        private val processPrefix = java.util.UUID.randomUUID().toString() + "/"
+        fun newId() = processPrefix + java.util.UUID.randomUUID()
+    }
+}
 
 data class AppSnapshot(
     val serviceEnabled: Boolean,
@@ -81,6 +147,7 @@ data class ForwardPayload(
     val sender: String,
     val body: String,
     val receivedAt: Long,
+    val simSlot: SimSlot? = null,
 )
 
 private val BODY_PREVIEW_WHITESPACE_REGEX = Regex("\\s+")
@@ -116,6 +183,7 @@ fun ForwardPayload.renderTemplate(template: String, deviceLabel: String, note: S
     if (template.isBlank()) return ""
     return template
         .replace("{{type}}", type.displayName)
+        .replace("{{sim}}", simSlot?.displayName ?: "未知卡")
         .replace("{{device}}", deviceLabel)
         .replace("{{time}}", TimeFormatter.format(receivedAt))
         .replace("{{sender}}", sender)
@@ -157,8 +225,7 @@ data class DispatchResult(
     val message: String = "",
 )
 
-fun ChannelConfig.normalized(): ChannelConfig {
-    val trimmed = when (type) {
+fun ChannelConfig.normalized(): ChannelConfig {    val trimmed = when (type) {
         ChannelType.DINGTALK,
         ChannelType.FEISHU,
         -> copy(
@@ -183,6 +250,10 @@ fun ChannelConfig.normalized(): ChannelConfig {
 
     return ChannelConfigs.applyDefaults(trimmed)
 }
+
+fun ChannelConfig.channelRef(): ChannelRef = ChannelRef(simSlot = simSlot, type = type)
+
+fun ChannelConfig.displayLabel(): String = channelRef().displayName()
 
 fun ChannelConfig.isReadyForDispatch(): Boolean {
     return when (type) {

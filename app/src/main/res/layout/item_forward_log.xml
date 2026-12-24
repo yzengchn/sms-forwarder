@@ -1,72 +1,78 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/space_small"
-    android:paddingBottom="@dimen/space_small">
-
-    <!-- Row 1: type chip + sender number + timestamp -->
+    android:orientation="horizontal"
+    android:gravity="top"
+    android:padding="14dp"
+    android:background="@drawable/panel"
+    android:foreground="?attr/selectableItemBackground"
+    android:layout_marginBottom="9dp">
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_sms"
+        android:padding="9dp"
+        android:background="@drawable/tile"
+        android:id="@+id/kind" />
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <!-- Type indicator chip (短信 / 未接来电) -->
-        <TextView
-            android:id="@+id/chipLogType"
-            android:layout_width="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="8dp"
-            android:paddingTop="3dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="3dp"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <!-- Sender number -->
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:id="@+id/sender"
+                android:layout_weight="1" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary"
+                android:id="@+id/time" />
+        </LinearLayout>
         <TextView
-            android:id="@+id/textLogSender"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_small"
-            android:layout_weight="1"
+            android:textSize="14sp"
+            android:textColor="@color/text_secondary"
+            android:layout_marginTop="5dp"
+            android:maxLines="2"
             android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
-
-        <!-- Timestamp -->
-        <TextView
-            android:id="@+id/textLogTimestamp"
-            android:layout_width="wrap_content"
+            android:id="@+id/body" />
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_small"
-            android:textColor="@color/text_tertiary"
-            android:textSize="12sp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="9dp">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary"
+                android:id="@+id/destination"
+                android:layout_weight="1" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="@color/brand_primary"
+                android:textStyle="bold"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:id="@+id/result" />
+        </LinearLayout>
     </LinearLayout>
-
-    <!-- Row 2: body preview (only for SMS, max 2 lines) -->
-    <TextView
-        android:id="@+id/textLogBody"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="@dimen/space_tiny"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        android:visibility="gone" />
-
-    <!-- Divider -->
-    <View
-        android:id="@+id/viewLogDivider"
-        android:layout_width="match_parent"
-        android:layout_height="0.5dp"
-        android:layout_marginTop="@dimen/space_small"
-        android:background="@color/border_soft" />
 </LinearLayout>

@@ -78,6 +78,7 @@ class ForwarderService : Service() {
         val sender = intent.getStringExtra(EXTRA_SENDER).orEmpty()
         val body = intent.getStringExtra(EXTRA_BODY).orEmpty()
         val receivedAt = intent.getLongExtra(EXTRA_RECEIVED_AT, System.currentTimeMillis())
+        val simSlot = SimSlot.fromKey(intent.getStringExtra(EXTRA_SIM_SLOT))
         if (sender.isBlank() && body.isBlank()) {
             return
         }
@@ -89,6 +90,7 @@ class ForwarderService : Service() {
                     sender = sender,
                     body = body,
                     receivedAt = receivedAt,
+                    simSlot = simSlot,
                 ).normalized(),
             )
         }
@@ -96,46 +98,44 @@ class ForwarderService : Service() {
 
     private fun handleTestIntent(intent: Intent) {
         val type = ChannelType.fromKey(intent.getStringExtra(EXTRA_CHANNEL_TYPE)) ?: return
-        val config = repository.getChannelConfigs().firstOrNull { it.type == type } ?: return
+        val slot = SimSlot.fromKey(intent.getStringExtra(EXTRA_SIM_SLOT)) ?: SimSlot.SIM1
+        val config = repository.getChannelConfigs(slot).firstOrNull { it.type == type } ?: return
         executor.execute {
             val result = dispatcher.sendTest(config, MiuiSupport.deviceLabel())
+            val label = config.displayLabel()
             lastActionText = if (result.success) {
-                "${config.type.displayName} 测试成功"
+                "$label 测试成功"
             } else {
-                "${config.type.displayName} 测试失败"
+                "$label 测试失败"
             }
             refreshNotificationAndState()
-            sendTestResult(config.type.displayName, result)
+            sendTestResult(label, result)
         }
     }
 
     private fun processIncomingPayload(payload: ForwardPayload) {
-        repository.recordIncomingPayload(payload)
-        val enabledChannels = repository.getEnabledChannels()
+        val enabledChannels = repository.getEnabledChannelsForPayload(payload.simSlot)
+        val id = repository.recordIncomingPayload(payload, enabledChannels.map { it.channelRef() })
         if (enabledChannels.isEmpty()) {
-            lastActionText = getString(R.string.no_enabled_channel)
+            lastActionText = payload.simSlot?.let {
+                getString(R.string.no_enabled_channel_for_sim, it.displayName)
+            } ?: getString(R.string.no_enabled_channel)
             refreshNotificationAndState()
             return
         }
 
-        val successChannels = mutableListOf<ChannelType>()
-        val failures = mutableListOf<FailureRecord>()
         val deviceLabel = MiuiSupport.deviceLabel()
-        val payloadSummary = payload.summary()
         enabledChannels.forEach { config ->
-            val result = dispatchWithRetry(config, payload, deviceLabel)
-            if (result.success) {
-                successChannels += config.type
-            } else {
-                failures += FailureRecord(
-                    timestamp = System.currentTimeMillis(),
-                    channelType = config.type,
-                    summary = payloadSummary,
-                    reason = result.message,
-                )
+            sendStateBroadcast()
+            val result = try {
+                dispatchWithRetry(config, payload, deviceLabel)
+            } catch (e: Exception) {
+                DispatchResult(success = false, message = e.message ?: e.javaClass.simpleName)
             }
+            val error = if (result.success) "" else result.message.ifBlank { "投递失败" }
+                .replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), "[地址已隐藏]").take(512)
+            repository.recordDelivery(id, Delivery(config.channelRef(), System.currentTimeMillis(), error))
         }
-        repository.recordDispatchBatch(successChannels = successChannels, failures = failures)
 
         lastActionText = getString(
             R.string.last_action_handled_template,
@@ -205,7 +205,7 @@ class ForwarderService : Service() {
 
     private fun notificationSummary(): String {
         val stats = repository.getStats()
-        return if (repository.getEnabledChannels().isEmpty()) {
+        return if (!repository.hasAnyEnabledChannel()) {
             getString(R.string.notification_no_channel)
         } else {
             getString(
@@ -297,6 +297,7 @@ class ForwarderService : Service() {
         private const val EXTRA_BODY = "extra_body"
         private const val EXTRA_RECEIVED_AT = "extra_received_at"
         private const val EXTRA_CHANNEL_TYPE = "extra_channel_type"
+        private const val EXTRA_SIM_SLOT = "extra_sim_slot"
 
         const val EXTRA_TEST_CHANNEL_LABEL = "extra_test_channel_label"
         const val EXTRA_TEST_SUCCESS = "extra_test_success"
@@ -346,6 +347,7 @@ class ForwarderService : Service() {
                 .putExtra(EXTRA_SENDER, normalized.sender)
                 .putExtra(EXTRA_BODY, normalized.body)
                 .putExtra(EXTRA_RECEIVED_AT, normalized.receivedAt)
+            normalized.simSlot?.let { intent.putExtra(EXTRA_SIM_SLOT, it.key) }
             startServiceCompat(context, intent)
         }
 
@@ -353,6 +355,7 @@ class ForwarderService : Service() {
             val intent = Intent(context, ForwarderService::class.java)
                 .setAction(ACTION_TEST_CHANNEL)
                 .putExtra(EXTRA_CHANNEL_TYPE, config.type.key)
+                .putExtra(EXTRA_SIM_SLOT, config.simSlot.key)
             startServiceCompat(context, intent)
         }
 

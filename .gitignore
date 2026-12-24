@@ -9,3 +9,6 @@ app/build/
 app/.DS_Store
 .gradle-local/
 app/release/
+*.keystore
+*.jks
+.workbuddy-ai/

@@ -79,13 +79,17 @@ class CallNotificationListenerService : NotificationListenerService() {
         val sender = extractSender(title, text, bigText)
             ?: ForwardRecordType.MISSED_CALL.defaultSenderLabel()
 
+        val receivedAt = notification.`when`.takeIf { it > 0L }
+            ?: sbn.postTime.takeIf { it > 0L }
+            ?: System.currentTimeMillis()
+        // 开机后系统可能重新投递旧的未接来电通知，过期消息不再转发。
+        if (!MessageFreshness.isFresh(receivedAt)) return null
+
         return ForwardPayload(
             type = ForwardRecordType.MISSED_CALL,
             sender = sender,
             body = "",
-            receivedAt = notification.`when`.takeIf { it > 0L }
-                ?: sbn.postTime.takeIf { it > 0L }
-                ?: System.currentTimeMillis(),
+            receivedAt = receivedAt,
         ).normalized()
     }
 

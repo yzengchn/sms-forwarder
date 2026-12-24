@@ -27,7 +27,7 @@ class EmailDispatcher {
             append("SMS Forwarder Test").append('\n')
             append("Device: ").append(deviceLabel).append('\n')
             append("Time: ").append(TimeFormatter.format(System.currentTimeMillis())).append('\n')
-            append("Channel: ").append(config.type.displayName).append('\n')
+            append("Channel: ").append(config.displayLabel()).append('\n')
             append("Recipient: ").append(config.recipientEmail).append('\n')
             if (config.note.isNotBlank()) {
                 append("Note: ").append(config.note).append('\n')
